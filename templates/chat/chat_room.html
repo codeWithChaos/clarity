@@ -1,0 +1,1083 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Chat - {{ project.name }} | Clarity{% endblock %}
+
+{% block extra_css %}
+<!-- Hidden CSRF token for JavaScript -->
+<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+
+<style>
+    :root {
+        --primary-color: #2C3E50;
+        --secondary-color: #16A085;
+        --accent-color: #E67E22;
+        --neutral-color: #ECF0F1;
+        --text-dark: #2C3E50;
+        --text-light: #7F8C8D;
+        --border-color: #BDC3C7;
+        --success-color: #27AE60;
+        --danger-color: #E74C3C;
+    }
+
+    .chat-container {
+        height: calc(100vh - 120px);
+        display: flex;
+        flex-direction: column;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+
+    .chat-header {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        padding: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .chat-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .chat-members {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .online-indicator {
+        width: 8px;
+        height: 8px;
+        background: var(--success-color);
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 0.25rem;
+    }
+
+    .chat-body {
+        flex: 1;
+        display: flex;
+        overflow: hidden;
+    }
+
+    .chat-messages {
+        flex: 1;
+        padding: 1rem;
+        overflow-y: auto;
+        background: var(--neutral-color);
+    }
+
+    .chat-sidebar {
+        width: 250px;
+        background: white;
+        border-left: 1px solid var(--border-color);
+        padding: 1rem;
+        overflow-y: auto;
+    }
+
+    .sidebar-section {
+        margin-bottom: 1.5rem;
+    }
+
+    .sidebar-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-dark);
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .user-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .user-item {
+        display: flex;
+        align-items: center;
+        padding: 0.5rem;
+        border-radius: 6px;
+        margin-bottom: 0.25rem;
+        transition: background 0.2s;
+    }
+
+    .user-item:hover {
+        background: var(--neutral-color);
+    }
+
+    .user-avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--secondary-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-right: 0.5rem;
+    }
+
+    .user-info {
+        flex: 1;
+    }
+
+    .user-name {
+        font-size: 0.9rem;
+        color: var(--text-dark);
+        margin: 0;
+    }
+
+    .user-status {
+        font-size: 0.75rem;
+        color: var(--text-light);
+    }
+
+    .message {
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .message-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--secondary-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.9rem;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .message-content {
+        flex: 1;
+        background: white;
+        border-radius: 10px;
+        padding: 0.75rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        max-width: 70%;
+    }
+
+    .message.own-message {
+        flex-direction: row-reverse;
+    }
+
+    .message.own-message .message-content {
+        background: var(--secondary-color);
+        color: white;
+    }
+
+    .message-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.25rem;
+    }
+
+    .message-sender {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: var(--text-dark);
+    }
+
+    .message.own-message .message-sender {
+        color: white;
+    }
+
+    .message-time {
+        font-size: 0.75rem;
+        color: var(--text-light);
+        opacity: 0.8;
+    }
+
+    .message.own-message .message-time {
+        color: rgba(255,255,255,0.8);
+    }
+
+    .message-text {
+        margin: 0;
+        line-height: 1.4;
+        word-wrap: break-word;
+    }
+
+    .message-reply {
+        background: rgba(0,0,0,0.05);
+        border-left: 3px solid var(--accent-color);
+        padding: 0.5rem;
+        margin-bottom: 0.5rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+    }
+
+    .message.own-message .message-reply {
+        background: rgba(255,255,255,0.1);
+        border-left-color: white;
+    }
+
+    .message-file {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        background: rgba(0,0,0,0.05);
+        border-radius: 6px;
+        margin-top: 0.5rem;
+    }
+
+    .message.own-message .message-file {
+        background: rgba(255,255,255,0.1);
+    }
+
+    .file-icon {
+        width: 24px;
+        height: 24px;
+        background: var(--accent-color);
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.8rem;
+    }
+
+    .file-info {
+        flex: 1;
+    }
+
+    .file-name {
+        font-size: 0.9rem;
+        margin: 0;
+        color: var(--text-dark);
+    }
+
+    .message.own-message .file-name {
+        color: white;
+    }
+
+    .file-size {
+        font-size: 0.75rem;
+        color: var(--text-light);
+    }
+
+    .message.own-message .file-size {
+        color: rgba(255,255,255,0.8);
+    }
+
+    .chat-input {
+        background: white;
+        border-top: 1px solid var(--border-color);
+        padding: 1rem;
+    }
+
+    .input-group {
+        display: flex;
+        gap: 0.5rem;
+        align-items: flex-end;
+    }
+
+    .message-input {
+        flex: 1;
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+        padding: 0.75rem 1rem;
+        resize: none;
+        max-height: 100px;
+        min-height: 44px;
+        font-family: inherit;
+    }
+
+    .message-input:focus {
+        outline: none;
+        border-color: var(--secondary-color);
+        box-shadow: 0 0 0 2px rgba(22, 160, 133, 0.2);
+    }
+
+    .input-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .action-btn {
+        width: 44px;
+        height: 44px;
+        border: none;
+        border-radius: 50%;
+        background: var(--secondary-color);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .action-btn:hover {
+        background: var(--primary-color);
+        transform: scale(1.05);
+    }
+
+    .action-btn:disabled {
+        background: var(--border-color);
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .reply-preview {
+        background: var(--neutral-color);
+        border-left: 3px solid var(--accent-color);
+        padding: 0.5rem 1rem;
+        margin-bottom: 0.5rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        display: none;
+    }
+
+    .reply-preview.show {
+        display: block;
+    }
+
+    .reply-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.25rem;
+    }
+
+    .reply-to {
+        font-weight: 600;
+        color: var(--text-dark);
+    }
+
+    .reply-close {
+        background: none;
+        border: none;
+        color: var(--text-light);
+        cursor: pointer;
+        padding: 0;
+        font-size: 1.2rem;
+    }
+
+    .typing-indicator {
+        font-style: italic;
+        color: var(--text-light);
+        font-size: 0.85rem;
+        padding: 0.5rem 1rem;
+    }
+
+    .file-input {
+        display: none;
+    }
+
+    .system-message {
+        text-align: center;
+        color: var(--text-light);
+        font-size: 0.85rem;
+        margin: 1rem 0;
+        font-style: italic;
+    }
+
+    @media (max-width: 768px) {
+        .chat-container {
+            height: calc(100vh - 80px);
+        }
+        
+        .chat-sidebar {
+            display: none;
+        }
+        
+        .message-content {
+            max-width: 85%;
+        }
+        
+        .chat-header {
+            padding: 0.75rem;
+        }
+        
+        .chat-title {
+            font-size: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid h-100" data-chat-room-id="{{ room_id }}">
+    <div class="row h-100">
+        <div class="col-12">
+            <div class="chat-container">
+                <div class="chat-header">
+                    <div>
+                        <h1 class="chat-title">{{ project.name }}</h1>
+                        <div class="chat-members">
+                            <span class="online-indicator"></span>
+                            <span id="online-count">0</span> online
+                        </div>
+                    </div>
+                    <div>
+                        <a href="{% url 'projects:detail' project.id %}" class="btn btn-outline-light btn-sm">
+                            <svg width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16">
+                                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+                            </svg>
+                            Back to Project
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="chat-body">
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-secondary" role="status">
+                                <span class="visually-hidden">Loading messages...</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="chat-sidebar">
+                        <div class="sidebar-section">
+                            <div class="sidebar-title">Online Members</div>
+                            <ul class="user-list" id="online-users"></ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chat-input">
+                    <div class="reply-preview" id="reply-preview">
+                        <div class="reply-header">
+                            <span class="reply-to" id="reply-to-name"></span>
+                            <button type="button" class="reply-close" id="reply-close">&times;</button>
+                        </div>
+                        <div class="reply-content" id="reply-content"></div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <textarea 
+                            class="message-input" 
+                            id="message-input" 
+                            placeholder="Type your message..." 
+                            rows="1"
+                        ></textarea>
+                        <div class="input-actions">
+                            <input type="file" id="file-input" class="file-input" accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.txt,.zip">
+                            <button type="button" class="action-btn" id="file-btn" title="Attach file">
+                                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M4.5 3a2.5 2.5 0 0 1 5 0v9a1.5 1.5 0 0 1-3 0V5a.5.5 0 0 1 1 0v7a.5.5 0 0 0 1 0V3a1.5 1.5 0 0 0-3 0v9a2.5 2.5 0 0 0 5 0V5a.5.5 0 0 1 1 0v7a3.5 3.5 0 0 1-7 0V3z"/>
+                                </svg>
+                            </button>
+                            <button type="button" class="action-btn" id="send-btn" title="Send message">
+                                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Message template -->
+<template id="message-template">
+    <div class="message" data-message-id="">
+        <div class="message-avatar"></div>
+        <div class="message-content">
+            <div class="message-header">
+                <span class="message-sender"></span>
+                <span class="message-time"></span>
+            </div>
+            <div class="message-reply" style="display: none;">
+                <strong class="reply-sender"></strong>
+                <div class="reply-text"></div>
+            </div>
+            <p class="message-text"></p>
+            <div class="message-file" style="display: none;">
+                <div class="file-icon"></div>
+                <div class="file-info">
+                    <p class="file-name"></p>
+                    <span class="file-size"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<!-- User template -->
+<template id="user-template">
+    <li class="user-item">
+        <div class="user-avatar"></div>
+        <div class="user-info">
+            <p class="user-name"></p>
+            <span class="user-status"></span>
+        </div>
+    </li>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+class ChatRoom {
+    constructor(roomId, userId, userName) {
+        this.roomId = roomId;
+        this.userId = userId;
+        this.userName = userName;
+        this.socket = null;
+        this.replyToMessage = null;
+        this.lastMessageId = null;
+        
+        this.init();
+    }
+    
+    init() {
+        this.connectWebSocket();
+        this.bindEvents();
+        this.loadMessages();
+        this.loadOnlineUsers();
+        
+        // Auto-resize textarea
+        this.autoResizeTextarea();
+        
+        // Store last message count for change detection
+        this.lastMessageCount = 0;
+        
+        // Track if initial load is complete
+        this.hasLoadedInitially = false;
+    }
+    
+    connectWebSocket() {
+        // For development, use polling instead of WebSockets
+        console.log('Using smart polling for real-time updates (development mode)');
+        this.startPolling();
+    }
+    
+    startPolling() {
+        console.log('Starting polling: messages every 5 seconds, users every 20 seconds');
+        
+        // Poll for new messages every 5 seconds (less aggressive)
+        this.pollingInterval = setInterval(() => {
+            this.pollForNewMessages();
+        }, 5000);
+        
+        // Poll for online users every 20 seconds  
+        this.userPollingInterval = setInterval(() => {
+            this.loadOnlineUsers();
+        }, 20000);
+    }
+    
+    async pollForNewMessages() {
+        try {
+            const response = await fetch(`/chat/room/${this.roomId}/messages/?page=1`);
+            const data = await response.json();
+            
+            if (data.messages) {
+                const currentMessageCount = data.messages.length;
+                
+                // Only update if there are new messages
+                if (currentMessageCount > this.lastMessageCount) {
+                    console.log(`New messages detected: ${currentMessageCount} vs ${this.lastMessageCount}`);
+                    
+                    // Check if user is at bottom before updating
+                    const wasAtBottom = this.isScrolledToBottom();
+                    
+                    // Update messages without clearing the container
+                    this.updateMessagesIncrementally(data.messages);
+                    
+                    // Only scroll to bottom if user was already there
+                    if (wasAtBottom) {
+                        this.scrollToBottom();
+                    }
+                    
+                    this.lastMessageCount = currentMessageCount;
+                }
+            }
+        } catch (error) {
+            console.error('Error polling for messages:', error);
+        }
+    }
+    
+    updateMessagesIncrementally(messages) {
+        const messagesContainer = document.getElementById('chat-messages');
+        const existingMessages = messagesContainer.querySelectorAll('.message');
+        const existingMessageIds = new Set();
+        
+        // Get IDs of existing messages
+        existingMessages.forEach(msg => {
+            const id = msg.getAttribute('data-message-id');
+            if (id) existingMessageIds.add(id);
+        });
+        
+        // Add only new messages
+        let newMessagesAdded = 0;
+        messages.forEach(message => {
+            if (!existingMessageIds.has(message.id.toString())) {
+                this.addMessage(message, false);
+                newMessagesAdded++;
+            }
+        });
+        
+        console.log(`Added ${newMessagesAdded} new messages`);
+    }
+    
+    stopPolling() {
+        if (this.pollingInterval) {
+            clearInterval(this.pollingInterval);
+        }
+        if (this.userPollingInterval) {
+            clearInterval(this.userPollingInterval);
+        }
+    }
+    
+    handleWebSocketMessage(data) {
+        switch (data.type) {
+            case 'new_message':
+                this.addMessage(data.message);
+                break;
+            case 'user_joined':
+                this.showSystemMessage(`${data.user} joined the chat`);
+                this.loadOnlineUsers();
+                break;
+            case 'user_left':
+                this.showSystemMessage(`${data.user} left the chat`);
+                this.loadOnlineUsers();
+                break;
+            case 'typing':
+                this.showTypingIndicator(data.user);
+                break;
+            case 'stop_typing':
+                this.hideTypingIndicator();
+                break;
+        }
+    }
+    
+    bindEvents() {
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const fileBtn = document.getElementById('file-btn');
+        const fileInput = document.getElementById('file-input');
+        const replyClose = document.getElementById('reply-close');
+        
+        // Send message on Enter (Shift+Enter for new line)
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                this.sendMessage();
+            }
+        });
+        
+        // Send button click
+        sendBtn.addEventListener('click', () => this.sendMessage());
+        
+        // File upload
+        fileBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => this.handleFileUpload(e));
+        
+        // Reply close
+        replyClose.addEventListener('click', () => this.clearReply());
+        
+        // Message interactions
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.message')) {
+                const messageEl = e.target.closest('.message');
+                if (e.detail === 2) { // Double click
+                    this.replyToMessage(messageEl);
+                }
+            }
+        });
+        
+        // Typing indicator
+        let typingTimer;
+        messageInput.addEventListener('input', () => {
+            this.sendTyping();
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => this.sendStopTyping(), 1000);
+        });
+    }
+    
+    autoResizeTextarea() {
+        const textarea = document.getElementById('message-input');
+        textarea.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+        });
+    }
+    
+    async loadMessages(page = 1) {
+        try {
+            const response = await fetch(`/chat/room/${this.roomId}/messages/?page=${page}`);
+            const data = await response.json();
+            
+            if (data.messages) {
+                const messagesContainer = document.getElementById('chat-messages');
+                const wasAtBottom = this.isScrolledToBottom();
+                
+                if (page === 1) {
+                    messagesContainer.innerHTML = '';
+                    // Update message count for polling comparison
+                    this.lastMessageCount = data.messages.length;
+                }
+                
+                data.messages.forEach(message => {
+                    this.addMessage(message, page > 1);
+                });
+                
+                // Only auto-scroll if user was at bottom or it's initial load
+                if (page === 1 && (wasAtBottom || !this.hasLoadedInitially)) {
+                    this.scrollToBottom();
+                    this.hasLoadedInitially = true;
+                }
+            }
+        } catch (error) {
+            console.error('Error loading messages:', error);
+        }
+    }
+    
+    isScrolledToBottom() {
+        const messagesContainer = document.getElementById('chat-messages');
+        const threshold = 50; // pixels from bottom
+        return messagesContainer.scrollHeight - messagesContainer.clientHeight <= messagesContainer.scrollTop + threshold;
+    }
+    
+    async loadOnlineUsers() {
+        try {
+            const response = await fetch(`/chat/room/${this.roomId}/users/`);
+            const data = await response.json();
+            
+            if (data.users) {
+                this.updateOnlineUsers(data.users);
+            }
+        } catch (error) {
+            console.error('Error loading online users:', error);
+        }
+    }
+    
+    updateOnlineUsers(users) {
+        const onlineUsersContainer = document.getElementById('online-users');
+        const onlineCount = document.getElementById('online-count');
+        const template = document.getElementById('user-template');
+        
+        onlineUsersContainer.innerHTML = '';
+        let onlineUserCount = 0;
+        
+        users.forEach(user => {
+            const userEl = template.content.cloneNode(true);
+            const userItem = userEl.querySelector('.user-item');
+            const avatar = userEl.querySelector('.user-avatar');
+            const name = userEl.querySelector('.user-name');
+            const status = userEl.querySelector('.user-status');
+            
+            avatar.textContent = user.name.charAt(0).toUpperCase();
+            name.textContent = user.name;
+            
+            if (user.is_online) {
+                status.innerHTML = '<span class="online-indicator"></span> Online';
+                onlineUserCount++;
+            } else {
+                status.textContent = 'Offline';
+                userItem.style.opacity = '0.6';
+            }
+            
+            onlineUsersContainer.appendChild(userEl);
+        });
+        
+        onlineCount.textContent = onlineUserCount;
+    }
+    
+    addMessage(message, prepend = false) {
+        const template = document.getElementById('message-template');
+        const messageEl = template.content.cloneNode(true);
+        const messageDiv = messageEl.querySelector('.message');
+        
+        // Set message data
+        messageDiv.setAttribute('data-message-id', message.id);
+        
+        // Check if it's own message
+        if (message.sender.id === this.userId) {
+            messageDiv.classList.add('own-message');
+        }
+        
+        // Set avatar
+        const avatar = messageEl.querySelector('.message-avatar');
+        avatar.textContent = message.sender.name.charAt(0).toUpperCase();
+        
+        // Set sender and time
+        const sender = messageEl.querySelector('.message-sender');
+        const time = messageEl.querySelector('.message-time');
+        sender.textContent = message.sender.name;
+        time.textContent = this.formatTime(message.created_at);
+        
+        // Set reply if exists
+        if (message.reply_to) {
+            const replyDiv = messageEl.querySelector('.message-reply');
+            const replySender = messageEl.querySelector('.reply-sender');
+            const replyText = messageEl.querySelector('.reply-text');
+            
+            replyDiv.style.display = 'block';
+            replySender.textContent = message.reply_to.sender_name;
+            replyText.textContent = message.reply_to.content;
+        }
+        
+        // Set content
+        const messageText = messageEl.querySelector('.message-text');
+        messageText.textContent = message.content;
+        
+        // Handle file attachment
+        if (message.file_attachment) {
+            const fileDiv = messageEl.querySelector('.message-file');
+            const fileIcon = messageEl.querySelector('.file-icon');
+            const fileName = messageEl.querySelector('.file-name');
+            const fileSize = messageEl.querySelector('.file-size');
+            
+            fileDiv.style.display = 'flex';
+            
+            if (message.is_image) {
+                fileIcon.innerHTML = '<i class="fas fa-image"></i>';
+            } else if (message.is_document) {
+                fileIcon.innerHTML = '<i class="fas fa-file-alt"></i>';
+            } else {
+                fileIcon.innerHTML = '<i class="fas fa-file"></i>';
+            }
+            
+            fileName.textContent = message.file_name;
+            fileSize.textContent = this.formatFileSize(message.file_size);
+            
+            // Make file clickable
+            fileDiv.style.cursor = 'pointer';
+            fileDiv.addEventListener('click', () => {
+                window.open(message.file_attachment, '_blank');
+            });
+        }
+        
+        // Add to DOM
+        const messagesContainer = document.getElementById('chat-messages');
+        if (prepend) {
+            messagesContainer.insertBefore(messageEl, messagesContainer.firstChild);
+        } else {
+            messagesContainer.appendChild(messageEl);
+            // Don't auto-scroll here - let the calling function decide
+        }
+        
+        // Mark as read
+        this.markMessageAsRead(message.id);
+    }
+    
+    async sendMessage() {
+        const messageInput = document.getElementById('message-input');
+        const content = messageInput.value.trim();
+        
+        if (!content) return;
+        
+        const data = {
+            content: content
+        };
+        
+        if (this.replyToMessage) {
+            data.reply_to = this.replyToMessage;
+        }
+        
+        try {
+            console.log('Sending message:', data); // Debug log
+            const response = await fetch(`/chat/room/${this.roomId}/send/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': this.getCsrfToken()
+                },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            console.log('Send result:', result); // Debug log
+            
+            if (result.success) {
+                messageInput.value = '';
+                messageInput.style.height = 'auto';
+                this.clearReply();
+                this.sendStopTyping();
+                
+                // Immediately load new messages after sending and scroll to bottom
+                await this.loadMessages();
+            } else {
+                console.error('Error sending message:', result.error);
+                alert('Error sending message: ' + (result.error || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Error sending message:', error);
+            alert('Error sending message: ' + error.message);
+        }
+    }
+    
+    async handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('content', `Shared a file: ${file.name}`);
+        
+        try {
+            const response = await fetch(`/chat/room/${this.roomId}/upload/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': this.getCsrfToken()
+                },
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                event.target.value = ''; // Clear file input
+            } else {
+                alert('Error uploading file: ' + result.error);
+            }
+        } catch (error) {
+            console.error('Error uploading file:', error);
+        }
+    }
+    
+    replyToMessage(messageEl) {
+        const messageId = messageEl.getAttribute('data-message-id');
+        const senderName = messageEl.querySelector('.message-sender').textContent;
+        const messageContent = messageEl.querySelector('.message-text').textContent;
+        
+        this.replyToMessage = messageId;
+        
+        const replyPreview = document.getElementById('reply-preview');
+        const replyToName = document.getElementById('reply-to-name');
+        const replyContent = document.getElementById('reply-content');
+        
+        replyToName.textContent = senderName;
+        replyContent.textContent = messageContent.length > 100 ? 
+            messageContent.substring(0, 100) + '...' : messageContent;
+        
+        replyPreview.classList.add('show');
+        document.getElementById('message-input').focus();
+    }
+    
+    clearReply() {
+        this.replyToMessage = null;
+        document.getElementById('reply-preview').classList.remove('show');
+    }
+    
+    sendTyping() {
+        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+            this.socket.send(JSON.stringify({
+                type: 'typing',
+                user: this.userName
+            }));
+        }
+    }
+    
+    sendStopTyping() {
+        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+            this.socket.send(JSON.stringify({
+                type: 'stop_typing'
+            }));
+        }
+    }
+    
+    showTypingIndicator(user) {
+        // Implementation for typing indicator
+    }
+    
+    hideTypingIndicator() {
+        // Implementation for hiding typing indicator
+    }
+    
+    showSystemMessage(message) {
+        const messagesContainer = document.getElementById('chat-messages');
+        const systemDiv = document.createElement('div');
+        systemDiv.className = 'system-message';
+        systemDiv.textContent = message;
+        messagesContainer.appendChild(systemDiv);
+        this.scrollToBottom();
+    }
+    
+    async markMessageAsRead(messageId) {
+        try {
+            await fetch(`/chat/room/${this.roomId}/read/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': this.getCsrfToken()
+                },
+                body: JSON.stringify({ message_id: messageId })
+            });
+        } catch (error) {
+            console.error('Error marking message as read:', error);
+        }
+    }
+    
+    scrollToBottom() {
+        const messagesContainer = document.getElementById('chat-messages');
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+    
+    formatTime(timestamp) {
+        const date = new Date(timestamp);
+        const now = new Date();
+        const diff = now - date;
+        
+        if (diff < 60000) { // Less than 1 minute
+            return 'Just now';
+        } else if (diff < 3600000) { // Less than 1 hour
+            const minutes = Math.floor(diff / 60000);
+            return `${minutes}m ago`;
+        } else if (diff < 86400000) { // Less than 1 day
+            const hours = Math.floor(diff / 3600000);
+            return `${hours}h ago`;
+        } else {
+            return date.toLocaleDateString();
+        }
+    }
+    
+    formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    getCsrfToken() {
+        const tokenElement = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (tokenElement) {
+            return tokenElement.value;
+        }
+        
+        // Fallback: look for CSRF token in cookies
+        const cookie = document.cookie.split(';').find(c => c.trim().startsWith('csrftoken='));
+        if (cookie) {
+            return cookie.split('=')[1];
+        }
+        
+        console.error('CSRF token not found');
+        return '';
+    }
+}
+
+// Initialize chat when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    const roomId = '{{ room_id }}';
+    const userId = {{ user_id }};
+    const userName = '{{ user_name }}';
+    
+    console.log('Chat script loaded at:', new Date().toISOString());
+    new ChatRoom(roomId, userId, userName);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,598 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ team.name }} - Team Projects - Clarity{% endblock %}
+
+{% block extra_css %}
+<style>
+    .project-card {
+        border: none;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        border-radius: 12px;
+        overflow: hidden;
+        background: white;
+        position: relative;
+        border: 1px solid #F1F5F9;
+    }
+    
+    .project-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: #E5E7EB;
+    }
+    
+    .project-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        border-color: #D1D5DB;
+    }
+    
+    .project-card.status-active {
+        --status-color: #10B981;
+        --status-color-light: #34D399;
+    }
+    
+    .project-card.status-planning {
+        --status-color: #10B981;
+        --status-color-light: #34D399;
+    }
+    
+    .project-card.status-on-hold {
+        --status-color: #10B981;
+        --status-color-light: #34D399;
+    }
+    
+    .project-card.status-completed {
+        --status-color: #10B981;
+        --status-color-light: #34D399;
+    }
+    
+    .project-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #1F2937;
+        line-height: 1.4;
+        margin-bottom: 0.5rem;
+    }
+    
+    .project-title a {
+        color: #1F2937;
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+    
+    .project-title a:hover {
+        color: #374151;
+    }
+    
+    .project-description {
+        color: #4B5563;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        margin-bottom: 1rem;
+        background: #FAFBFC;
+        padding: 0.75rem;
+        border-radius: 6px;
+        border-left: 3px solid #E5E7EB;
+    }
+    
+    .priority-badge {
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: 2px solid transparent;
+    }
+    
+    .priority-urgent { 
+        background: linear-gradient(135deg, #F3F4F6, #E5E7EB); 
+        color: #374151; 
+        border-color: #D1D5DB;
+    }
+    .priority-high { 
+        background: linear-gradient(135deg, #F3F4F6, #E5E7EB); 
+        color: #374151; 
+        border-color: #D1D5DB;
+    }
+    .priority-medium { 
+        background: linear-gradient(135deg, #F3F4F6, #E5E7EB); 
+        color: #374151; 
+        border-color: #D1D5DB;
+    }
+    .priority-low { 
+        background: linear-gradient(135deg, #F3F4F6, #E5E7EB); 
+        color: #374151; 
+        border-color: #D1D5DB;
+    }
+    
+    .status-badge {
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 0.4rem 1rem;
+        border-radius: 25px;
+        text-transform: capitalize;
+        font-family: 'Inter', -apple-system, sans-serif;
+        letter-spacing: 0.3px;
+    }
+    
+    .status-active { 
+        background: linear-gradient(135deg, #3B82F6, #2563EB); 
+        color: white; 
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+    }
+    .status-planning { 
+        background: linear-gradient(135deg, #3B82F6, #2563EB); 
+        color: white; 
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+    }
+    .status-on-hold { 
+        background: linear-gradient(135deg, #3B82F6, #2563EB); 
+        color: white; 
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+    }
+    .status-completed { 
+        background: linear-gradient(135deg, #3B82F6, #2563EB); 
+        color: white; 
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+    }
+    
+    .team-header {
+        background: linear-gradient(135deg, {{ team.color }}, #3B82F6);
+        color: white;
+        border-radius: 0.5rem;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .assign-project-card {
+        border: 2px dashed #D1D5DB;
+        background: linear-gradient(135deg, #FAFBFC, #F3F4F6);
+        border-radius: 12px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+    
+    .assign-project-card:hover {
+        border-color: #2563EB;
+        background: linear-gradient(135deg, #EBF4FF, #DBEAFE);
+        transform: translateY(-2px);
+    }
+    
+    .available-project-item {
+        border: 1px solid #E5E7EB;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+        background: white;
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+    
+    .available-project-item:hover {
+        border-color: #2563EB;
+        background: #F8FAFC;
+        transform: translateX(4px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+    }
+    
+    .available-project-title {
+        font-weight: 600;
+        color: #1F2937;
+        margin-bottom: 0.5rem;
+        font-size: 0.95rem;
+    }
+    
+    .available-project-desc {
+        color: #6B7280;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        margin-bottom: 0.75rem;
+    }
+    
+    .stats-card {
+        background: linear-gradient(135deg, #F8FAFC, #E2E8F0);
+        border-radius: 0.5rem;
+        padding: 1.5rem;
+        text-align: center;
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2563EB;
+    }
+    
+    .stat-label {
+        color: #6B7280;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+    
+    .project-meta {
+        font-size: 0.85rem;
+        color: #374151;
+        background: #FAFBFC;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+        border: 1px solid #F1F5F9;
+    }
+    
+    .project-meta .meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+    
+    .project-meta .meta-row:last-child {
+        margin-bottom: 0;
+    }
+    
+    .project-meta .meta-label {
+        font-weight: 500;
+        color: #6B7280;
+    }
+    
+    .project-meta .meta-value {
+        font-weight: 600;
+        color: #1F2937;
+    }
+    
+    .project-progress {
+        height: 8px;
+        border-radius: 10px;
+        background: #F3F4F6;
+        overflow: hidden;
+        position: relative;
+        margin-top: 0.5rem;
+        border: 1px solid #E5E7EB;
+    }
+    
+    .project-progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, var(--status-color), var(--status-color-light));
+        transition: width 0.5s ease;
+        border-radius: 10px;
+        position: relative;
+    }
+    
+    .project-progress-bar::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        animation: shimmer 2s infinite;
+    }
+    
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+    
+    .project-footer {
+        background: #FAFBFC;
+        border-top: 1px solid #F1F5F9;
+        font-size: 0.8rem;
+        color: #64748B;
+        padding: 0.75rem 1rem;
+    }
+    
+    .project-actions-btn {
+        background: white;
+        border: 1px solid #E5E7EB;
+        border-radius: 8px;
+        padding: 0.4rem 0.8rem;
+        transition: all 0.2s ease;
+        color: #6B7280;
+    }
+    
+    .project-actions-btn:hover {
+        background: #F8FAFC;
+        border-color: var(--status-color);
+        color: var(--status-color);
+        transform: translateY(-1px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-3">
+    <!-- Team Header -->
+    <div class="team-header">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <h1 class="h3 mb-2">{{ team.name }} - Team Projects</h1>
+                <p class="mb-0 opacity-75">Manage projects assigned to this team</p>
+            </div>
+            <a href="{% url 'teams:detail' team.id %}" class="btn btn-light">
+                <i class="fas fa-arrow-left me-2"></i>Back to Team
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Team Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <div class="stat-number">{{ team_projects.count }}</div>
+                        <div class="stat-label">Assigned Projects</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <div class="stat-number">{{ available_projects.count }}</div>
+                        <div class="stat-label">Available Projects</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <div class="stat-number">{{ team.get_member_count }}</div>
+                        <div class="stat-label">Team Members</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assigned Projects -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-project-diagram me-2"></i>Assigned Projects
+                    </h5>
+                    <span class="badge bg-primary">{{ team_projects.count }} project{{ team_projects.count|pluralize }}</span>
+                </div>
+                <div class="card-body">
+                    {% if team_projects %}
+                        <div class="row">
+                            {% for team_project in team_projects %}
+                                {% with project=team_project.project %}
+                                <div class="col-md-6 mb-4">
+                                    <div class="project-card card h-100 status-{{ project.status }}">
+                                        <div class="card-body p-4">
+                                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                                <h6 class="project-title mb-0">
+                                                    <a href="{% url 'projects:detail' project.id %}">
+                                                        {{ project.name }}
+                                                    </a>
+                                                </h6>
+                                                <div class="dropdown">
+                                                    <button class="project-actions-btn dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                        <i class="fas fa-ellipsis-v"></i>
+                                                    </button>
+                                                    <ul class="dropdown-menu dropdown-menu-end shadow">
+                                                        <li><a class="dropdown-item" href="{% url 'projects:detail' project.id %}">
+                                                            <i class="fas fa-eye me-2 text-primary"></i>View Project
+                                                        </a></li>
+                                                        <li><a class="dropdown-item" href="{% url 'kanban:board' project.boards.first.id %}">
+                                                            <i class="fas fa-columns me-2 text-info"></i>Open Board
+                                                        </a></li>
+                                                        <li><hr class="dropdown-divider"></li>
+                                                        <li><a class="dropdown-item text-danger" href="#" onclick="unassignProject('{{ team_project.id }}', '{{ project.name }}')">
+                                                            <i class="fas fa-unlink me-2"></i>Unassign Project
+                                                        </a></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            
+                                            <p class="project-description">{{ project.description|truncatewords:20 }}</p>
+                                            
+                                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                                <span class="priority-badge priority-{{ project.priority }}">
+                                                    {{ project.get_priority_display }}
+                                                </span>
+                                                <span class="status-badge status-{{ project.status }}">
+                                                    {{ project.get_status_display }}
+                                                </span>
+                                            </div>
+                                            
+                                            <!-- Project Progress -->
+                                            <div class="mb-3">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="fw-medium text-dark">Progress</span>
+                                                    <span class="badge bg-light text-dark">75%</span>
+                                                </div>
+                                                <div class="project-progress">
+                                                    <div class="project-progress-bar" style="width: 75%"></div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="project-meta">
+                                                <div class="meta-row">
+                                                    <span class="meta-label">Owner</span>
+                                                    <span class="meta-value">{{ project.owner.get_full_name }}</span>
+                                                </div>
+                                                <div class="meta-row">
+                                                    <span class="meta-label">Members</span>
+                                                    <span class="meta-value">{{ project.members.count }} member{{ project.members.count|pluralize }}</span>
+                                                </div>
+                                                <div class="meta-row">
+                                                    <span class="meta-label">Due Date</span>
+                                                    <span class="meta-value">
+                                                        {% if project.due_date %}
+                                                            {{ project.due_date|date:"M d, Y" }}
+                                                        {% else %}
+                                                            <span class="text-muted">Not set</span>
+                                                        {% endif %}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="project-footer">
+                                            <i class="fas fa-calendar-plus me-2"></i>
+                                            Assigned {{ team_project.assigned_at|date:"M d, Y" }} by {{ team_project.assigned_by.get_full_name }}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endwith %}
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-project-diagram fa-3x text-muted mb-3"></i>
+                            <p class="text-muted mb-3">No projects assigned to this team yet.</p>
+                            {% if available_projects %}
+                                <p class="text-muted">Assign a project from the available projects list.</p>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Assign New Project -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Assign Project
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if available_projects %}
+                        <div class="assign-project-card">
+                            <i class="fas fa-plus-circle fa-2x text-primary mb-3"></i>
+                            <h6 class="mb-3 text-dark">Select a project to assign</h6>
+                            <div class="text-start">
+                                {% for project in available_projects %}
+                                    <div class="available-project-item" onclick="assignProject('{{ project.id }}', '{{ project.name }}')">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div class="flex-grow-1">
+                                                <h6 class="available-project-title">{{ project.name }}</h6>
+                                                <p class="available-project-desc">{{ project.description|truncatewords:10 }}</p>
+                                                <div class="d-flex gap-2">
+                                                    <span class="priority-badge priority-{{ project.priority }}">
+                                                        {{ project.get_priority_display }}
+                                                    </span>
+                                                    <span class="badge bg-light text-dark">
+                                                        <i class="fas fa-users me-1"></i>{{ project.members.count }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <i class="fas fa-arrow-right text-primary ms-3 mt-2"></i>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-info-circle fa-2x text-muted mb-3"></i>
+                            <p class="text-muted">No available projects to assign.</p>
+                            <p class="text-muted small">You can only assign projects that you own or have management access to.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Team Information -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Team Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Team Owner:</strong>
+                        <div class="mt-1">{{ team.owner.get_full_name }}</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Team Members:</strong>
+                        <div class="mt-1">{{ team.get_member_count }} member{{ team.get_member_count|pluralize }}</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Team Visibility:</strong>
+                        <div class="mt-1">
+                            {% if team.is_public %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-globe me-1"></i>Public
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    <i class="fas fa-lock me-1"></i>Private
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-0">
+                        <strong>Created:</strong>
+                        <div class="mt-1">{{ team.created_at|date:"M d, Y" }}</div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <a href="{% url 'teams:members' team.id %}" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="fas fa-users me-2"></i>Manage Members
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function assignProject(projectId, projectName) {
+    if (confirm(`Are you sure you want to assign "${projectName}" to this team?`)) {
+        // Create a form and submit it
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `{% url 'teams:assign_project' team.id '00000000-0000-0000-0000-000000000000' %}`.replace('00000000-0000-0000-0000-000000000000', projectId);
+        
+        const csrfToken = document.createElement('input');
+        csrfToken.type = 'hidden';
+        csrfToken.name = 'csrfmiddlewaretoken';
+        csrfToken.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        form.appendChild(csrfToken);
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+
+function unassignProject(teamProjectId, projectName) {
+    if (confirm(`Are you sure you want to unassign "${projectName}" from this team?`)) {
+        fetch(`{% url 'teams:unassign_project' team.id %}`, {
+            method: 'POST',
+            body: JSON.stringify({
+                team_project_id: teamProjectId
+            }),
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error unassigning project: ' + (data.error || 'Please try again.'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error unassigning project. Please try again.');
+        });
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,653 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ team.name }} - Team Members - Clarity{% endblock %}
+
+{% block extra_css %}
+<style>
+    .member-card {
+        border: none;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        position: relative;
+        overflow: visible;
+    }
+    
+    .member-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+    
+    .member-actions {
+        position: relative;
+    }
+    
+    .member-actions .dropdown-menu {
+        position: absolute;
+        right: 0;
+        left: auto;
+        transform: translateX(0);
+        min-width: 160px;
+        z-index: 1050;
+    }
+    
+    .member-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #2563EB, #3B82F6);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+    
+    .role-badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        text-transform: uppercase;
+    }
+    
+    .role-owner { background-color: #DC2626; color: white; }
+    .role-admin { background-color: #D97706; color: white; }
+    .role-member { background-color: #059669; color: white; }
+    
+    .permission-icon {
+        color: #059669;
+        font-size: 0.875rem;
+    }
+    
+    .invitation-card {
+        border-left: 4px solid #F59E0B;
+        background-color: #FFFBEB;
+    }
+    
+    .team-header {
+        background: linear-gradient(135deg, {{ team.color }}, #3B82F6);
+        color: white;
+        border-radius: 0.5rem;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .invite-form {
+        background-color: #F8FAFC;
+        border-radius: 0.5rem;
+        padding: 1.5rem;
+        border: 2px dashed #CBD5E1;
+    }
+    
+    .stats-card {
+        background: linear-gradient(135deg, #F8FAFC, #E2E8F0);
+        border-radius: 0.5rem;
+        padding: 1.5rem;
+        text-align: center;
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2563EB;
+    }
+    
+    .stat-label {
+        color: #6B7280;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-3">
+    <!-- Team Header -->
+    <div class="team-header">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <h1 class="h3 mb-2">{{ team.name }} - Team Members</h1>
+                <p class="mb-0 opacity-75">{{ team.description }}</p>
+            </div>
+            <a href="{% url 'teams:detail' team.id %}" class="btn btn-light">
+                <i class="fas fa-arrow-left me-2"></i>Back to Team
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Team Stats -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <div class="stat-number">{{ members.count }}</div>
+                        <div class="stat-label">Total Members</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <div class="stat-number">{{ pending_invitations.count }}</div>
+                        <div class="stat-label">Pending Invitations</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stats-card">
+                        <div class="stat-number">{% if team.max_members %}{{ team.max_members }}{% else %}∞{% endif %}</div>
+                        <div class="stat-label">Max Members</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Members -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>Team Members
+                    </h5>
+                    <span class="badge bg-primary">{{ members.count }} member{{ members.count|pluralize }}</span>
+                </div>
+                <div class="card-body">
+                    {% if members %}
+                        <div class="row">
+                            {% for membership in members %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="member-card card h-100" 
+                                         data-membership-id="{{ membership.id }}"
+                                         data-role="{{ membership.role }}"
+                                         data-can-invite-members="{{ membership.can_invite_members }}"
+                                         data-can-manage-projects="{{ membership.can_manage_projects }}"
+                                         data-can-edit-team="{{ membership.can_edit_team }}">
+                                        <div class="card-body">
+                                            <div class="d-flex align-items-start">
+                                                <div class="member-avatar me-3">
+                                                    {{ membership.user.first_name|first }}{{ membership.user.last_name|first }}
+                                                </div>
+                                                <div class="flex-grow-1">
+                                                    <h6 class="mb-1 member-name">{{ membership.user.get_full_name }}</h6>
+                                                    <p class="text-muted mb-2 member-email">{{ membership.user.email }}</p>
+                                                    
+                                                    <div class="d-flex flex-wrap gap-1 mb-2">
+                                                        <span class="role-badge role-{{ membership.role|lower }}">
+                                                            {{ membership.get_role_display }}
+                                                        </span>
+                                                    </div>
+                                                    
+                                                    <!-- Permissions -->
+                                                    <div class="d-flex flex-wrap gap-2">
+                                                        {% if membership.can_invite_members %}
+                                                            <small class="permission-icon" title="Can invite members">
+                                                                <i class="fas fa-user-plus"></i>
+                                                            </small>
+                                                        {% endif %}
+                                                        {% if membership.can_manage_projects %}
+                                                            <small class="permission-icon" title="Can manage projects">
+                                                                <i class="fas fa-project-diagram"></i>
+                                                            </small>
+                                                        {% endif %}
+                                                        {% if membership.can_edit_team %}
+                                                            <small class="permission-icon" title="Can edit team">
+                                                                <i class="fas fa-edit"></i>
+                                                            </small>
+                                                        {% endif %}
+                                                    </div>
+                                                    
+                                                    <small class="text-muted">
+                                                        Joined {{ membership.joined_at|date:"M d, Y" }}
+                                                    </small>
+                                                </div>
+                                                
+                                                {% if team.owner == request.user and membership.user != request.user %}
+                                                    <div class="member-actions">
+                                                        <div class="dropdown">
+                                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                                <i class="fas fa-ellipsis-v"></i>
+                                                            </button>
+                                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                                <li><a class="dropdown-item" href="#" onclick="editMember('{{ membership.id }}')">
+                                                                    <i class="fas fa-edit me-2"></i>Edit Role
+                                                                </a></li>
+                                                                <li><hr class="dropdown-divider"></li>
+                                                                <li><a class="dropdown-item text-danger" href="#" onclick="removeMember('{{ membership.id }}')">
+                                                                    <i class="fas fa-user-minus me-2"></i>Remove Member
+                                                                </a></li>
+                                                            </ul>
+                                                        </div>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No team members yet.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Pending Invitations -->
+            {% if pending_invitations %}
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-clock me-2"></i>Pending Invitations
+                        </h5>
+                        <span class="badge bg-warning">{{ pending_invitations.count }} pending</span>
+                    </div>
+                    <div class="card-body">
+                        {% for invitation in pending_invitations %}
+                            <div class="invitation-card card mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">{{ invitation.email }}</h6>
+                                            <p class="text-muted mb-2">
+                                                Invited by {{ invitation.invited_by.get_full_name }} on {{ invitation.created_at|date:"M d, Y" }}
+                                            </p>
+                                            <span class="role-badge role-{{ invitation.role|lower }}">
+                                                {{ invitation.get_role_display }}
+                                            </span>
+                                            {% if invitation.message %}
+                                                <p class="mt-2 mb-0"><small>"{{ invitation.message }}"</small></p>
+                                            {% endif %}
+                                        </div>
+                                        {% if team.owner == request.user %}
+                                            <button class="btn btn-sm btn-outline-danger" onclick="cancelInvitation('{{ invitation.id }}')">
+                                                <i class="fas fa-times me-1"></i>Cancel
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Invite New Member -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-plus me-2"></i>Invite New Member
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" class="invite-form">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            {{ form.email.label_tag }}
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                                <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form.role.label_tag }}
+                            {{ form.role }}
+                            {% if form.role.errors %}
+                                <div class="text-danger small mt-1">{{ form.role.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form.message.label_tag }}
+                            {{ form.message }}
+                            {% if form.message.errors %}
+                                <div class="text-danger small mt-1">{{ form.message.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-paper-plane me-2"></i>Send Invitation
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Team Info -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Team Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Owner:</strong>
+                        <div class="mt-1">{{ team.owner.get_full_name }}</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Visibility:</strong>
+                        <div class="mt-1">
+                            {% if team.is_public %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-globe me-1"></i>Public
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    <i class="fas fa-lock me-1"></i>Private
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Created:</strong>
+                        <div class="mt-1">{{ team.created_at|date:"M d, Y" }}</div>
+                    </div>
+                    
+                    {% if team.max_members %}
+                        <div class="mb-0">
+                            <strong>Member Limit:</strong>
+                            <div class="mt-1">{{ members.count }} / {{ team.max_members }}</div>
+                            <div class="progress mt-2" style="height: 6px;">
+                                <div class="progress-bar" role="progressbar" 
+                                     style="width: {% widthratio members.count team.max_members 100 %}%"></div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Member Modal -->
+<div class="modal fade" id="editMemberModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Team Member</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editMemberForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Member</label>
+                        <div class="d-flex align-items-center">
+                            <div id="editMemberAvatar" class="member-avatar me-3" style="width: 40px; height: 40px; font-size: 0.9rem;"></div>
+                            <div>
+                                <div id="editMemberName" class="fw-medium"></div>
+                                <div id="editMemberEmail" class="text-muted small"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="editMemberRole" class="form-label">Role</label>
+                        <select class="form-select" id="editMemberRole" name="role" required>
+                            <option value="MEMBER">Member</option>
+                            <option value="ADMIN">Admin</option>
+                        </select>
+                        <div class="form-text">Owners cannot change their own role.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Permissions</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="editCanInviteMembers" name="can_invite_members">
+                            <label class="form-check-label" for="editCanInviteMembers">
+                                Can invite new members
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="editCanManageProjects" name="can_manage_projects">
+                            <label class="form-check-label" for="editCanManageProjects">
+                                Can manage team projects
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="editCanEditTeam" name="can_edit_team">
+                            <label class="form-check-label" for="editCanEditTeam">
+                                Can edit team settings
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Remove Member Modal -->
+<div class="modal fade" id="removeMemberModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Remove Team Member</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to remove this member from the team?</p>
+                <div class="alert alert-warning">
+                    <div class="d-flex align-items-center">
+                        <div id="removeMemberAvatar" class="member-avatar me-3" style="width: 40px; height: 40px; font-size: 0.9rem;"></div>
+                        <div>
+                            <div id="removeMemberName" class="fw-medium"></div>
+                            <div id="removeMemberEmail" class="text-muted small"></div>
+                        </div>
+                    </div>
+                </div>
+                <p class="mb-0">This action cannot be undone. The member will lose access to all team projects and resources.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmRemoveMember">Remove Member</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentMembershipId = null;
+
+function editMember(membershipId) {
+    currentMembershipId = membershipId;
+    
+    // Find the membership data from the DOM
+    const memberCard = document.querySelector(`[data-membership-id="${membershipId}"]`);
+    if (!memberCard) {
+        console.error('Member card not found for ID:', membershipId);
+        return;
+    }
+    
+    // Extract member data from the card
+    const memberName = memberCard.querySelector('.member-name').textContent;
+    const memberEmail = memberCard.querySelector('.member-email').textContent;
+    const memberAvatar = memberCard.querySelector('.member-avatar').textContent;
+    const memberRole = memberCard.dataset.role;
+    const canInviteMembers = memberCard.dataset.canInviteMembers === 'true';
+    const canManageProjects = memberCard.dataset.canManageProjects === 'true';
+    const canEditTeam = memberCard.dataset.canEditTeam === 'true';
+    
+    // Populate the modal
+    document.getElementById('editMemberAvatar').textContent = memberAvatar;
+    document.getElementById('editMemberName').textContent = memberName;
+    document.getElementById('editMemberEmail').textContent = memberEmail;
+    document.getElementById('editMemberRole').value = memberRole;
+    document.getElementById('editCanInviteMembers').checked = canInviteMembers;
+    document.getElementById('editCanManageProjects').checked = canManageProjects;
+    document.getElementById('editCanEditTeam').checked = canEditTeam;
+    
+    // Show the modal
+    new bootstrap.Modal(document.getElementById('editMemberModal')).show();
+}
+
+function removeMember(membershipId) {
+    currentMembershipId = membershipId;
+    
+    // Find the membership data from the DOM
+    const memberCard = document.querySelector(`[data-membership-id="${membershipId}"]`);
+    if (!memberCard) {
+        console.error('Member card not found for ID:', membershipId);
+        return;
+    }
+    
+    // Extract member data from the card
+    const memberName = memberCard.querySelector('.member-name').textContent;
+    const memberEmail = memberCard.querySelector('.member-email').textContent;
+    const memberAvatar = memberCard.querySelector('.member-avatar').textContent;
+    
+    // Populate the modal
+    document.getElementById('removeMemberAvatar').textContent = memberAvatar;
+    document.getElementById('removeMemberName').textContent = memberName;
+    document.getElementById('removeMemberEmail').textContent = memberEmail;
+    
+    // Show the modal
+    new bootstrap.Modal(document.getElementById('removeMemberModal')).show();
+}
+
+function cancelInvitation(invitationId) {
+    if (confirm('Are you sure you want to cancel this invitation?')) {
+        fetch(`{% url 'teams:cancel_invitation' team.id %}`, {
+            method: 'POST',
+            body: JSON.stringify({
+                invitation_id: invitationId
+            }),
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error canceling invitation: ' + (data.error || 'Please try again.'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error canceling invitation. Please try again.');
+        });
+    }
+}
+
+// Handle edit member form submission
+document.getElementById('editMemberForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    if (!currentMembershipId) {
+        alert('No member selected for editing.');
+        return;
+    }
+    
+    const formData = new FormData(this);
+    const data = {};
+    formData.forEach((value, key) => {
+        if (key === 'can_invite_members' || key === 'can_manage_projects' || key === 'can_edit_team') {
+            data[key] = document.getElementById('edit' + key.split('_').map(word => 
+                word.charAt(0).toUpperCase() + word.slice(1)
+            ).join('')).checked;
+        } else {
+            data[key] = value;
+        }
+    });
+    data.membership_id = currentMembershipId;
+    
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
+    submitBtn.disabled = true;
+    
+    fetch(`{% url 'teams:edit_member' team.id %}`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('editMemberModal')).hide();
+            location.reload();
+        } else {
+            alert('Error updating member: ' + (data.error || 'Please try again.'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error updating member. Please try again.');
+    })
+    .finally(() => {
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+    });
+});
+
+// Handle remove member confirmation
+document.getElementById('confirmRemoveMember').addEventListener('click', function() {
+    if (!currentMembershipId) {
+        alert('No member selected for removal.');
+        return;
+    }
+    
+    const originalText = this.innerHTML;
+    this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Removing...';
+    this.disabled = true;
+    
+    fetch(`{% url 'teams:remove_member' team.id %}`, {
+        method: 'POST',
+        body: JSON.stringify({
+            membership_id: currentMembershipId
+        }),
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('removeMemberModal')).hide();
+            location.reload();
+        } else {
+            alert('Error removing member: ' + (data.error || 'Please try again.'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error removing member. Please try again.');
+    })
+    .finally(() => {
+        this.innerHTML = originalText;
+        this.disabled = false;
+    });
+});
+
+// Auto-submit form on role change for better UX
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Sending...';
+            submitBtn.disabled = true;
+        });
+    }
+});
+</script>
+{% endblock %}

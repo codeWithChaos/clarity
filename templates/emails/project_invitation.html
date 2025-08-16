@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>You're invited to join {{ project.name }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-radius: 10px 10px 0 0;
+        }
+        .content {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 0 0 10px 10px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            margin: 10px 5px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .btn:hover {
+            opacity: 0.9;
+        }
+        .project-info {
+            background: white;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #007bff;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎉 You're Invited!</h1>
+        <p>Join the {{ project.name }} project on Clarity</p>
+    </div>
+    
+    <div class="content">
+        <p>Hi there!</p>
+        
+        <p><strong>{{ invited_by.get_full_name|default:invited_by.username }}</strong> has invited you to join the <strong>{{ project.name }}</strong> project on Clarity.</p>
+        
+        <div class="project-info">
+            <h3>{{ project.name }}</h3>
+            {% if project.description %}
+                <p>{{ project.description }}</p>
+            {% endif %}
+            <p><strong>Your Role:</strong> {{ role|capfirst }}</p>
+            <p><strong>Priority:</strong> {{ project.get_priority_display }}</p>
+            <p><strong>Status:</strong> {{ project.get_status_display }}</p>
+        </div>
+        
+        {% if message %}
+        <div style="background: #e9ecef; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <strong>Personal Message:</strong>
+            <p style="margin: 10px 0 0 0;">{{ message }}</p>
+        </div>
+        {% endif %}
+        
+        <p>Click the button below to accept the invitation and start collaborating:</p>
+        
+        <div style="text-align: center; margin: 30px 0;">
+            <a href="{{ accept_url }}" class="btn btn-primary">Accept Invitation</a>
+            <a href="{{ decline_url }}" class="btn btn-secondary">Decline</a>
+        </div>
+        
+        <p><small><strong>Note:</strong> This invitation will expire on {{ expires_at|date:"F j, Y \a\t g:i A" }}.</small></p>
+        
+        <hr style="margin: 30px 0; border: none; border-top: 1px solid #dee2e6;">
+        
+        <p>If the buttons don't work, you can copy and paste these links into your browser:</p>
+        <p><strong>Accept:</strong> <a href="{{ accept_url }}">{{ accept_url }}</a></p>
+        <p><strong>Decline:</strong> <a href="{{ decline_url }}">{{ decline_url }}</a></p>
+    </div>
+    
+    <div class="footer">
+        <p>This invitation was sent from Clarity Project Management System</p>
+        <p>If you weren't expecting this invitation, you can safely ignore this email.</p>
+    </div>
+</body>
+</html>

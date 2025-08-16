@@ -1,0 +1,536 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ project.name }} - Members - Clarity{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'projects:dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'projects:list' %}">Projects</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'projects:detail' project.id %}">{{ project.name }}</a></li>
+            <li class="breadcrumb-item active">Members</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Project Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1 d-flex align-items-center">
+                <div class="rounded-circle me-2" style="width: 20px; height: 20px; background-color: {{ project.color }};"></div>
+                {{ project.name }} - Members
+            </h1>
+            <p class="text-muted mb-0">Manage project team members and invitations</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'projects:detail' project.id %}" class="btn btn-outline-secondary">
+                <svg width="16" height="16" class="me-2" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M8 0a.5.5 0 0 1 .5.5v5.793l2.146-2.147a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 1 1 .708-.708L7.5 6.293V.5A.5.5 0 0 1 8 0z"/>
+                </svg>
+                Back to Project
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Current Members -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <svg width="20" height="20" class="me-2" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+                            <path fill-rule="evenodd" d="M5.216 14A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216z"/>
+                            <path d="M4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>
+                        </svg>
+                        Project Members ({{ members.count|add:1 }})
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Project Owner -->
+                    <div class="member-item d-flex align-items-center justify-content-between p-3 border rounded mb-3">
+                        <div class="d-flex align-items-center">
+                            {% if project.owner.avatar %}
+                                <img src="{{ project.owner.avatar.url }}" alt="{{ project.owner.get_full_name }}" class="rounded-circle me-3" width="48" height="48">
+                            {% else %}
+                                <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                                    <span class="text-white fw-bold">{{ project.owner.first_name|first|upper }}{{ project.owner.last_name|first|upper }}</span>
+                                </div>
+                            {% endif %}
+                            <div>
+                                <h6 class="mb-1">{{ project.owner.get_full_name }}</h6>
+                                <small class="text-muted">{{ project.owner.email }}</small>
+                                <div class="mt-1">
+                                    <span class="badge bg-warning">Owner</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-muted">
+                            <small>Joined {{ project.created_at|date:"M d, Y" }}</small>
+                        </div>
+                    </div>
+
+                    <!-- Project Members -->
+                    {% for membership in members %}
+                        <div class="member-item d-flex align-items-center justify-content-between p-3 border rounded mb-3">
+                            <div class="d-flex align-items-center">
+                                {% if membership.user.avatar %}
+                                    <img src="{{ membership.user.avatar.url }}" alt="{{ membership.user.get_full_name }}" class="rounded-circle me-3" width="48" height="48">
+                                {% else %}
+                                    <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                                        <span class="text-white fw-bold">{{ membership.user.first_name|first|upper }}{{ membership.user.last_name|first|upper }}</span>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h6 class="mb-1">{{ membership.user.get_full_name }}</h6>
+                                    <small class="text-muted">{{ membership.user.email }}</small>
+                                    <div class="mt-1">
+                                        <span class="badge bg-success">Member</span>
+                                        {% if membership.role %}
+                                            <span class="badge bg-info">{{ membership.get_role_display }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="mt-1">
+                                        <small class="text-muted">
+                                            Permissions: 
+                                            {% if membership.can_edit_project %}Project{% endif %}
+                                            {% if membership.can_create_columns %}, Columns{% endif %}
+                                            {% if membership.can_delete_tasks %}, Delete{% endif %}
+                                            {% if membership.can_manage_members %}, Members{% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <small class="text-muted">{{ membership.joined_at|date:"M d, Y" }}</small>
+                                {% if project.owner == request.user %}
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                            Actions
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item" href="#" onclick="editMemberPermissions('{{ membership.id }}')">Edit Permissions</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item text-danger" href="#" onclick="removeMember('{{ membership.id }}')">Remove Member</a></li>
+                                        </ul>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="text-center text-muted py-4">
+                            <svg width="48" height="48" class="mb-3 opacity-50" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1h8zm-7.978-1A.261.261 0 0 1 7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002a.274.274 0 0 1-.014.002H7.022zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM6.936 9.28a5.88 5.88 0 0 0-1.23-.247A7.35 7.35 0 0 0 5 9c-4 0-5 3-5 4 0 .667.333 1 1 1h4.216A2.238 2.238 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816zM4.92 10A5.493 5.493 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275zM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0zm3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
+                            </svg>
+                            <p>No additional members yet</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Invite Members & Pending Invitations -->
+        <div class="col-lg-4">
+            <!-- Invite New Member -->
+            {% if project.owner == request.user %}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <svg width="20" height="20" class="me-2" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                            </svg>
+                            Invite Member
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
+                                {{ form.email }}
+                                {% if form.email.errors %}
+                                    <div class="text-danger mt-1">
+                                        {% for error in form.email.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="mb-3">
+                                <label for="{{ form.role.id_for_label }}" class="form-label">Role</label>
+                                {{ form.role }}
+                                {% if form.role.errors %}
+                                    <div class="text-danger mt-1">
+                                        {% for error in form.role.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <svg width="16" height="16" class="me-2" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4Zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2Zm13 2.383-4.708 2.825L15 11.105V5.383Zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741ZM1 11.105l4.708-2.897L1 5.383v5.722Z"/>
+                                </svg>
+                                Send Invitation
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Pending Invitations -->
+            {% if pending_invitations %}
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <svg width="20" height="20" class="me-2" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1ZM0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Z"/>
+                                <path d="M8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3Z"/>
+                            </svg>
+                            Pending Invitations ({{ pending_invitations.count }})
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% for invitation in pending_invitations %}
+                            <div class="invitation-item d-flex align-items-center justify-content-between p-3 border rounded mb-3">
+                                <div>
+                                    <h6 class="mb-1">{{ invitation.email }}</h6>
+                                    <small class="text-muted">
+                                        Invited {{ invitation.created_at|timesince }} ago
+                                        {% if invitation.expires_at %}
+                                            <br>Expires {{ invitation.expires_at|date:"M d, Y" }}
+                                        {% endif %}
+                                    </small>
+                                    {% if invitation.role %}
+                                        <div class="mt-1">
+                                            <span class="badge bg-info">{{ invitation.get_role_display }}</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                {% if project.owner == request.user %}
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                            Actions
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item" href="#" onclick="resendInvitation('{{ invitation.id }}')">Resend</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item text-danger" href="#" onclick="cancelInvitation('{{ invitation.id }}')">Cancel</a></li>
+                                        </ul>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Edit Member Permissions Modal -->
+<div class="modal fade" id="editPermissionsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Member Permissions</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editPermissionsForm">
+                    <input type="hidden" id="membershipId" name="membership_id">
+                    <div class="mb-3">
+                        <label for="memberRole" class="form-label">Role</label>
+                        <select class="form-select" id="memberRole" name="role">
+                            <option value="">No specific role</option>
+                            <option value="developer">Developer</option>
+                            <option value="designer">Designer</option>
+                            <option value="manager">Manager</option>
+                            <option value="tester">Tester</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Permissions</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="canEditProject" name="can_edit_project">
+                            <label class="form-check-label" for="canEditProject">Can edit project</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="canCreateColumns" name="can_create_columns">
+                            <label class="form-check-label" for="canCreateColumns">Can create columns</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="canDeleteTasks" name="can_delete_tasks">
+                            <label class="form-check-label" for="canDeleteTasks">Can delete tasks</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="canManageMembers" name="can_manage_members">
+                            <label class="form-check-label" for="canManageMembers">Can manage members</label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="savePermissions()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Edit member permissions
+function editMemberPermissions(membershipId) {
+    console.log('Loading permissions for membership:', membershipId);
+    
+    // First, get the current permissions
+    fetch('{% url "projects:get_member_permissions_ajax" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+            membership_id: membershipId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Populate the modal with current data
+            document.getElementById('membershipId').value = data.member.id;
+            document.getElementById('memberRole').value = data.member.role || '';
+            document.getElementById('canEditProject').checked = data.member.can_edit_project;
+            document.getElementById('canCreateColumns').checked = data.member.can_create_columns;
+            document.getElementById('canDeleteTasks').checked = data.member.can_delete_tasks;
+            document.getElementById('canManageMembers').checked = data.member.can_manage_members;
+            
+            // Update modal title with member name
+            document.querySelector('#editPermissionsModal .modal-title').textContent = 
+                `Edit Permissions for ${data.member.name}`;
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('editPermissionsModal'));
+            modal.show();
+        } else {
+            alert('Error loading member permissions: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error loading member permissions');
+    });
+}
+
+// Save permission changes
+function savePermissions() {
+    const form = document.getElementById('editPermissionsForm');
+    const membershipId = document.getElementById('membershipId').value;
+    
+    const data = {
+        membership_id: membershipId,
+        role: document.getElementById('memberRole').value,
+        can_edit_project: document.getElementById('canEditProject').checked,
+        can_create_columns: document.getElementById('canCreateColumns').checked,
+        can_delete_tasks: document.getElementById('canDeleteTasks').checked,
+        can_manage_members: document.getElementById('canManageMembers').checked
+    };
+    
+    console.log('Saving permissions:', data);
+    
+    fetch('{% url "projects:update_member_permissions_ajax" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close modal and reload page
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editPermissionsModal'));
+            modal.hide();
+            
+            // Show success message at the top of the page
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+            alertDiv.innerHTML = `
+                ${data.message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            // Insert at the beginning of the main content
+            const mainContent = document.querySelector('.container-fluid') || document.querySelector('.container') || document.body;
+            mainContent.insertBefore(alertDiv, mainContent.firstChild);
+            
+            // Reload page to show updated permissions
+            setTimeout(() => {
+                location.reload();
+            }, 1500);
+        } else {
+            alert('Error updating permissions: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error updating permissions: ' + error.message);
+    });
+}
+
+// Remove member
+function removeMember(membershipId) {
+    if (confirm('Are you sure you want to remove this member from the project?')) {
+        console.log('Removing member:', membershipId);
+        
+        fetch('{% url "projects:remove_member_ajax" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                membership_id: membershipId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show success message and reload
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+                alertDiv.innerHTML = `
+                    ${data.message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                // Insert at the beginning of the main content
+                const mainContent = document.querySelector('.container-fluid') || document.querySelector('.container') || document.body;
+                mainContent.insertBefore(alertDiv, mainContent.firstChild);
+                
+                // Reload page to show updated member list
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+            } else {
+                alert('Error removing member: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error removing member');
+        });
+    }
+}
+
+// Resend invitation
+function resendInvitation(invitationId) {
+    console.log('Resending invitation:', invitationId);
+    
+    fetch('{% url "projects:resend_invitation_ajax" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+            invitation_id: invitationId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Show success message
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+            alertDiv.innerHTML = `
+                ${data.message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            // Insert at the beginning of the main content
+            const mainContent = document.querySelector('.container-fluid') || document.querySelector('.container') || document.body;
+            mainContent.insertBefore(alertDiv, mainContent.firstChild);
+            
+            // Auto-dismiss after 3 seconds
+            setTimeout(() => {
+                const alert = bootstrap.Alert.getOrCreateInstance(alertDiv);
+                alert.close();
+            }, 3000);
+        } else {
+            alert('Error resending invitation: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error resending invitation');
+    });
+}
+
+// Cancel invitation
+function cancelInvitation(invitationId) {
+    if (confirm('Are you sure you want to cancel this invitation?')) {
+        console.log('Cancelling invitation:', invitationId);
+        
+        fetch('{% url "projects:cancel_invitation_ajax" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                invitation_id: invitationId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show success message and reload
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+                alertDiv.innerHTML = `
+                    ${data.message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                // Insert at the beginning of the main content
+                const mainContent = document.querySelector('.container-fluid') || document.querySelector('.container') || document.body;
+                mainContent.insertBefore(alertDiv, mainContent.firstChild);
+                
+                // Reload page to show updated invitation list
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+            } else {
+                alert('Error cancelling invitation: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error cancelling invitation');
+        });
+    }
+}
+</script>
+{% endblock %}

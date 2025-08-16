@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% if user.is_authenticated %}
+    <meta name="user-authenticated" content="true">
+    <meta name="user-id" content="{{ user.id }}">
+    {% endif %}
+    <title>{% block title %}Clarity - Project Management{% endblock %}</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563EB'%3E%3Cpath d='M12 2L2 7v10c0 5.55 3.84 9.74 9 11 5.16-1.26 9-5.45 9-11V7l-10-5z'/%3E%3C/svg%3E">
+    
+    <!-- Bootstrap CSS -->
+    {% load static %}
+    <link href="{% static 'styles/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+    
+    <!-- Chat CSS -->
+    <link href="{% static 'styles/chat.css' %}" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <style>
+        /* Import Inter font for premium feel */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            /* Light Mode Colors */
+            --bg-primary: #F4F6F8;
+            --clarity-blue: #2563EB;
+            --success-green: #10B981;
+            --warning-orange: #F59E0B;
+            --danger-red: #EF4444;
+            --text-primary: #1F2937;
+            --card-bg: #FFFFFF;
+            
+            /* Column Status Colors */
+            --todo-blue: #3B82F6;
+            --progress-yellow: #FBBF24;
+            --review-purple: #8B5CF6;
+            --done-green: #10B981;
+            
+            /* Additional UI Colors */
+            --border-light: #E5E7EB;
+            --text-secondary: #6B7280;
+            --hover-bg: #F9FAFB;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+        
+        /* Main Layout */
+        .main-wrapper {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* Sidebar Styles */
+        .sidebar {
+            width: 280px;
+            background: var(--card-bg);
+            border-right: 1px solid var(--border-light);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+        }
+        
+        .sidebar.collapsed {
+            transform: translateX(-100%);
+        }
+        
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+        
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            color: var(--clarity-blue);
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+        
+        .sidebar-brand:hover {
+            color: var(--clarity-blue);
+            text-decoration: none;
+        }
+        
+        .sidebar-brand svg {
+            margin-right: 0.75rem;
+            width: 32px;
+            height: 32px;
+        }
+        
+        .sidebar-nav {
+            padding: 1rem 0;
+        }
+        
+        .nav-item {
+            margin: 0.25rem 1rem;
+        }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            background-color: var(--clarity-blue);
+            color: white;
+            text-decoration: none;
+        }
+        
+        .nav-link svg {
+            margin-right: 0.75rem;
+            width: 20px;
+            height: 20px;
+        }
+        
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            transition: margin-left 0.3s ease;
+        }
+        
+        .main-content.sidebar-collapsed {
+            margin-left: 0;
+        }
+        
+        /* Top Navigation */
+        .top-nav {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-light);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-toggle {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            margin-right: 1rem;
+            display: none;
+        }
+        
+        .breadcrumb {
+            background: none;
+            padding: 0;
+            margin: 0;
+            font-size: 0.9rem;
+        }
+        
+        .breadcrumb-item {
+            color: var(--text-secondary);
+        }
+        
+        .breadcrumb-item.active {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        
+        /* Content Area */
+        .content-area {
+            padding: 2rem;
+        }
+        
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-light);
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid var(--border-light);
+            padding: 1.25rem;
+            font-weight: 600;
+        }
+        
+        /* Buttons */
+        .btn {
+            font-weight: 500;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background-color: var(--clarity-blue);
+            border-color: var(--clarity-blue);
+        }
+        
+        .btn-primary:hover {
+            background-color: #1D4ED8;
+            border-color: #1D4ED8;
+        }
+        
+        .btn-success {
+            background-color: var(--success-green);
+            border-color: var(--success-green);
+        }
+        
+        .btn-warning {
+            background-color: var(--warning-orange);
+            border-color: var(--warning-orange);
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-red);
+            border-color: var(--danger-red);
+        }
+        
+        /* Forms */
+        .form-control {
+            border-radius: 0.5rem;
+            border: 1px solid var(--border-light);
+            transition: all 0.2s ease;
+        }
+        
+        .form-control:focus {
+            border-color: var(--clarity-blue);
+            box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.1);
+        }
+        
+        /* Priority badges */
+        .priority-lowest { color: #64748B; }
+        .priority-low { color: var(--success-green); }
+        .priority-medium { color: var(--warning-orange); }
+        .priority-high { color: var(--danger-red); }
+        .priority-highest { color: #DC2626; }
+        
+        /* Status badges */
+        .status-todo { background-color: var(--todo-blue); }
+        .status-in-progress { background-color: var(--progress-yellow); }
+        .status-review { background-color: var(--review-purple); }
+        .status-done { background-color: var(--done-green); }
+        
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.show {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .nav-toggle {
+                display: block;
+            }
+            
+            .content-area {
+                padding: 1rem;
+            }
+        }
+        
+        /* Utility Classes */
+        .text-primary { color: var(--clarity-blue) !important; }
+        .bg-primary { background-color: var(--clarity-blue) !important; }
+        .border-primary { border-color: var(--clarity-blue) !important; }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Loading Spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid var(--clarity-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="main-wrapper">
+        <!-- Sidebar -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="{% url 'projects:dashboard' %}" class="sidebar-brand">
+                    <!-- Clarity Logo SVG -->
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2L2 7v10c0 5.55 3.84 9.74 9 11 5.16-1.26 9-5.45 9-11V7l-10-5z"/>
+                    </svg>
+                    Clarity
+                </a>
+            </div>
+            
+            <div class="sidebar-nav">
+                <div class="nav-item">
+                    <a href="{% url 'projects:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"/>
+                        </svg>
+                        Dashboard
+                    </a>
+                </div>
+                
+                <div class="nav-item">
+                    <a href="{% url 'projects:list' %}" class="nav-link {% if request.resolver_match.url_name == 'list' %}active{% endif %}">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14-4H5m8 8H5"/>
+                        </svg>
+                        Projects
+                    </a>
+                </div>
+                
+                <div class="nav-item">
+                    <a href="{% url 'teams:list' %}" class="nav-link {% if 'teams' in request.resolver_match.namespace %}active{% endif %}">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                        </svg>
+                        Teams
+                    </a>
+                </div>
+                
+                <div class="nav-item">
+                    <a href="{% url 'notifications:list' %}" class="nav-link {% if 'notifications' in request.resolver_match.namespace %}active{% endif %}">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5zm0-13a6 6 0 00-6 6c0 7 3 9 3 9h6s3-2 3-9a6 6 0 00-6-6z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.73 21a2 2 0 01-3.46 0"/>
+                        </svg>
+                        Notifications
+                        {% if user.is_authenticated %}
+                            <span id="notification-badge" class="badge bg-danger ms-1" style="font-size: 10px; display: none;"></span>
+                        {% endif %}
+                    </a>
+                </div>
+                
+                {% if user.is_authenticated %}
+                    <hr class="my-3 mx-3" style="opacity: 0.1;">
+                    
+                    <!-- Recent Projects -->
+                    <div class="nav-item">
+                        <small class="text-muted px-3">Recent Projects</small>
+                    </div>
+                    
+                    {% for project in user.projects.all|slice:":5" %}
+                        <div class="nav-item">
+                            <a href="{% url 'projects:detail' project.id %}" class="nav-link">
+                                <div class="rounded-circle me-2" style="width: 12px; height: 12px; background-color: {{ project.color }};"></div>
+                                {{ project.name|truncatechars:20 }}
+                            </a>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Top Navigation -->
+            <nav class="top-nav">
+                <div class="d-flex align-items-center">
+                    <button class="nav-toggle" id="navToggle">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="24" height="24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                    </button>
+                    
+                    {% block breadcrumb %}
+                        <nav aria-label="breadcrumb">
+                            <ol class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="{% url 'projects:dashboard' %}">Dashboard</a></li>
+                            </ol>
+                        </nav>
+                    {% endblock %}
+                </div>
+                
+                <!-- User Menu -->
+                <div class="dropdown">
+                    <button class="btn btn-link dropdown-toggle d-flex align-items-center" type="button" id="userMenu" data-bs-toggle="dropdown">
+                        {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" alt="{{ user.get_full_name }}" class="rounded-circle me-2" width="32" height="32">
+                        {% else %}
+                            <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                <span class="text-white fw-bold">{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}</span>
+                            </div>
+                        {% endif %}
+                        <span class="d-none d-md-inline">{{ user.get_full_name|default:user.username }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{% url 'authentication:profile' %}">Profile</a></li>
+                        <li><a class="dropdown-item" href="{% url 'authentication:settings' %}">Settings</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'authentication:logout' %}">Logout</a></li>
+                    </ul>
+                </div>
+            </nav>
+            
+            <!-- Page Content -->
+            <div class="content-area">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    
+    <!-- Bootstrap JavaScript -->
+    <script src="{% static 'js/bootstrap/bootstrap.bundle.min.js' %}"></script>
+    
+    <!-- Chat JavaScript -->
+    <script src="{% static 'js/chat-notifications.js' %}"></script>
+    
+    <!-- Clarity JavaScript -->
+    <script src="{% static 'js/clarity/utils.js' %}"></script>
+    <script src="{% static 'js/clarity/forms.js' %}"></script>
+    <script src="{% static 'js/clarity/kanban.js' %}"></script>
+    
+    <!-- Custom JavaScript -->
+    <script>
+        // Mobile sidebar toggle
+        document.getElementById('navToggle').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('mainContent');
+            
+            sidebar.classList.toggle('show');
+            mainContent.classList.toggle('sidebar-collapsed');
+        });
+        
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener('click', function(event) {
+            const sidebar = document.getElementById('sidebar');
+            const navToggle = document.getElementById('navToggle');
+            
+            if (window.innerWidth <= 768 && 
+                !sidebar.contains(event.target) && 
+                !navToggle.contains(event.target) && 
+                sidebar.classList.contains('show')) {
+                sidebar.classList.remove('show');
+            }
+        });
+
+        // Auto-dismiss alerts
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+
+        // Update notification badge
+        {% if user.is_authenticated %}
+        function updateNotificationBadge() {
+            fetch('{% url "notifications:unread_count" %}')
+                .then(response => response.json())
+                .then(data => {
+                    const badge = document.getElementById('notification-badge');
+                    if (data.unread_count > 0) {
+                        badge.textContent = data.unread_count;
+                        badge.style.display = 'inline';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                })
+                .catch(error => console.error('Error updating notification badge:', error));
+        }
+
+        // Update badge on page load and every 30 seconds
+        updateNotificationBadge();
+        setInterval(updateNotificationBadge, 30000);
+        {% endif %}
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

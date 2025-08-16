@@ -1,0 +1,37 @@
+{{ site_name }} - Deadline Reminder
+=========================================
+
+Hi {{ user.get_full_name|default:user.username }},
+
+{% if is_overdue %}🚨 URGENT: Your project is overdue and needs immediate attention!{% elif days_until_due == 0 %}⏰ TODAY: Your project deadline is today!{% elif days_until_due == 1 %}📅 TOMORROW: Your project deadline is tomorrow!{% elif days_until_due <= 7 %}📋 THIS WEEK: Your project deadline is coming up soon.{% else %}⚠️ REMINDER: You have an upcoming project deadline.{% endif %}
+
+PROJECT DETAILS:
+----------------
+Name: {{ project.name }}
+{% if project.description %}Description: {{ project.description|truncatechars:100 }}{% endif %}
+Due Date: {{ due_date|date:"F d, Y" }}
+
+{% if days_until_due is not None %}
+TIME STATUS:
+{% if is_overdue %}⚠️ This project is {{ days_until_due|add:"0"|stringformat:"d" }} day{{ days_until_due|pluralize }} overdue!{% elif days_until_due == 0 %}⏰ This project is due TODAY!{% else %}📅 Time remaining: {{ days_until_due }} day{{ days_until_due|pluralize }}{% endif %}
+{% endif %}
+
+TAKE ACTION:
+View your project board: {{ project_url }}
+
+{% if days_until_due <= 3 or is_overdue %}
+QUICK TIPS TO MEET YOUR DEADLINE:
+- Review all pending tasks on your project board
+- Prioritize high-impact tasks that need completion  
+- Communicate with team members about any blockers
+- Consider extending the deadline if needed (contact project owner)
+- Update task statuses to track progress accurately
+{% endif %}
+
+Stay organized and keep your projects on track with {{ site_name }}!
+
+---
+You're receiving this email because you're a member of the "{{ project.name }}" project.
+Manage your notification preferences: {{ project_url }}
+
+{{ site_name }} - Keeping your projects on track, one deadline at a time.

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ site_name }} - Deadline Reminder</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
+            color: #374151;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9fafb;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3b82f6;
+            margin-bottom: 10px;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+        .alert-urgent {
+            background-color: #fef2f2;
+            border-color: #dc2626;
+            color: #991b1b;
+        }
+        .alert-high {
+            background-color: #fef3c7;
+            border-color: #d97706;
+            color: #92400e;
+        }
+        .alert-medium {
+            background-color: #dbeafe;
+            border-color: #2563eb;
+            color: #1d4ed8;
+        }
+        .project-info {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        .project-name {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 10px;
+        }
+        .due-date {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+        .status-overdue {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        .status-due-today {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .status-due-soon {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+        }
+        .action-button {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: #3b82f6;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 500;
+            margin: 20px 0;
+        }
+        .action-button:hover {
+            background-color: #2563eb;
+        }
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+        }
+        .tips {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .tips h4 {
+            color: #0369a1;
+            margin: 0 0 10px 0;
+        }
+        .tips ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">{{ site_name }}</div>
+            <p>Project Deadline Reminder</p>
+        </div>
+
+        <div class="content">
+            <p>Hi {{ user.get_full_name|default:user.username }},</p>
+
+            {% if is_overdue %}
+                <div class="alert alert-urgent">
+                    <strong>🚨 URGENT:</strong> Your project is overdue and needs immediate attention!
+                </div>
+            {% elif days_until_due == 0 %}
+                <div class="alert alert-high">
+                    <strong>⏰ TODAY:</strong> Your project deadline is today!
+                </div>
+            {% elif days_until_due == 1 %}
+                <div class="alert alert-high">
+                    <strong>📅 TOMORROW:</strong> Your project deadline is tomorrow!
+                </div>
+            {% elif days_until_due <= 7 %}
+                <div class="alert alert-medium">
+                    <strong>📋 THIS WEEK:</strong> Your project deadline is coming up soon.
+                </div>
+            {% else %}
+                <div class="alert alert-medium">
+                    <strong>⚠️ REMINDER:</strong> You have an upcoming project deadline.
+                </div>
+            {% endif %}
+
+            <div class="project-info">
+                <div class="project-name">{{ project.name }}</div>
+                
+                {% if project.description %}
+                    <p><strong>Description:</strong> {{ project.description|truncatechars:150 }}</p>
+                {% endif %}
+                
+                <div class="due-date">
+                    <strong>Due Date:</strong> {{ due_date|date:"F d, Y" }}
+                    {% if is_overdue %}
+                        <span class="status status-overdue">Overdue</span>
+                    {% elif days_until_due == 0 %}
+                        <span class="status status-due-today">Due Today</span>
+                    {% elif days_until_due <= 3 %}
+                        <span class="status status-due-soon">Due Soon</span>
+                    {% endif %}
+                </div>
+                
+                {% if days_until_due is not None %}
+                    <p>
+                        {% if is_overdue %}
+                            <strong>This project is {{ days_until_due|add:"0"|stringformat:"d" }} day{{ days_until_due|pluralize }} overdue.</strong>
+                        {% elif days_until_due == 0 %}
+                            <strong>This project is due today!</strong>
+                        {% else %}
+                            <strong>Time remaining: {{ days_until_due }} day{{ days_until_due|pluralize }}</strong>
+                        {% endif %}
+                    </p>
+                {% endif %}
+            </div>
+
+            <div style="text-align: center;">
+                <a href="{{ project_url }}" class="action-button">
+                    {% if is_overdue %}
+                        🚨 View Overdue Project
+                    {% else %}
+                        📋 View Project Board
+                    {% endif %}
+                </a>
+            </div>
+
+            {% if days_until_due <= 3 or is_overdue %}
+                <div class="tips">
+                    <h4>💡 Quick Tips to Meet Your Deadline:</h4>
+                    <ul>
+                        <li>Review all pending tasks on your project board</li>
+                        <li>Prioritize high-impact tasks that need completion</li>
+                        <li>Communicate with team members about any blockers</li>
+                        <li>Consider extending the deadline if needed (contact project owner)</li>
+                        <li>Update task statuses to track progress accurately</li>
+                    </ul>
+                </div>
+            {% endif %}
+
+            <p>
+                Stay organized and keep your projects on track with {{ site_name }}!
+            </p>
+        </div>
+
+        <div class="footer">
+            <p>
+                You're receiving this email because you're a member of the "{{ project.name }}" project.<br>
+                <a href="{{ project_url }}">Manage your notification preferences</a>
+            </p>
+            <p>
+                <strong>{{ site_name }}</strong><br>
+                Keeping your projects on track, one deadline at a time.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

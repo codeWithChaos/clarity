@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Invitation {{ invitation.status }}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">
+                        {% if invitation.status == 'ACCEPTED' %}
+                            ✅ Invitation Accepted
+                        {% elif invitation.status == 'DECLINED' %}
+                            ❌ Invitation Declined
+                        {% else %}
+                            📧 Project Invitation
+                        {% endif %}
+                    </h3>
+                </div>
+                <div class="card-body">
+                    {% if invitation.status == 'ACCEPTED' %}
+                        <div class="alert alert-success">
+                            <h4>Welcome to {{ invitation.project.name }}!</h4>
+                            <p>You have successfully joined the project as a {{ invitation.role|lower }}.</p>
+                            <a href="{% url 'projects:detail' project_id=invitation.project.id %}" class="btn btn-primary">
+                                Go to Project
+                            </a>
+                        </div>
+                    {% elif invitation.status == 'DECLINED' %}
+                        <div class="alert alert-info">
+                            <h4>Invitation Declined</h4>
+                            <p>You have declined the invitation to join {{ invitation.project.name }}.</p>
+                            <a href="{% url 'projects:list' %}" class="btn btn-secondary">
+                                Browse Projects
+                            </a>
+                        </div>
+                    {% else %}
+                        <h4>{{ invitation.project.name }}</h4>
+                        {% if invitation.project.description %}
+                            <p class="text-muted">{{ invitation.project.description }}</p>
+                        {% endif %}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Invited by:</strong> {{ invitation.invited_by.get_full_name }}<br>
+                                <strong>Role:</strong> {{ invitation.role|capfirst }}<br>
+                                <strong>Expires:</strong> {{ invitation.expires_at|date:"F j, Y \a\t g:i A" }}
+                            </div>
+                        </div>
+                        
+                        {% if invitation.message %}
+                            <div class="alert alert-light mt-3">
+                                <strong>Message:</strong><br>
+                                {{ invitation.message }}
+                            </div>
+                        {% endif %}
+                        
+                        {% if invitation.can_be_accepted %}
+                            <div class="mt-4">
+                                <a href="{% url 'projects:accept_invitation' invitation_id=invitation.id %}?token={{ invitation.token }}" 
+                                   class="btn btn-success me-2">
+                                    Accept Invitation
+                                </a>
+                                <a href="{% url 'projects:decline_invitation' invitation_id=invitation.id %}?token={{ invitation.token }}" 
+                                   class="btn btn-outline-secondary">
+                                    Decline
+                                </a>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-warning mt-3">
+                                This invitation has expired or is no longer valid.
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Notifications - Clarity{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>
+                    <i class="fas fa-bell text-primary"></i>
+                    Notifications
+                    {% if unread_count > 0 %}
+                        <span class="badge bg-danger ms-2">{{ unread_count }}</span>
+                    {% endif %}
+                </h2>
+                <div class="btn-group">
+                    <a href="{% url 'notifications:preferences' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-cog"></i> Preferences
+                    </a>
+                    {% if unread_count > 0 %}
+                    <form method="post" action="{% url 'notifications:mark_all_read' %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-success">
+                            <i class="fas fa-check-double"></i> Mark All Read
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Filter tabs -->
+            <ul class="nav nav-tabs mb-3">
+                <li class="nav-item">
+                    <a class="nav-link {% if filter_status == 'all' %}active{% endif %}" 
+                       href="?status=all">All</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if filter_status == 'unread' %}active{% endif %}" 
+                       href="?status=unread">
+                        Unread
+                        {% if unread_count > 0 %}
+                            <span class="badge bg-danger ms-1">{{ unread_count }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if filter_status == 'read' %}active{% endif %}" 
+                       href="?status=read">Read</a>
+                </li>
+            </ul>
+
+            <!-- Notifications list -->
+            {% if page_obj %}
+                <div class="row">
+                    {% for notification in page_obj %}
+                    <div class="col-12 mb-3">
+                        <div class="card notification-card {% if not notification.is_read %}border-primary{% endif %}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex align-items-center mb-2">
+                                            {% if notification.notification_type == 'deadline_overdue' %}
+                                                <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                                                <span class="badge bg-danger me-2">OVERDUE</span>
+                                            {% elif notification.notification_type == 'deadline_today' %}
+                                                <i class="fas fa-clock text-warning me-2"></i>
+                                                <span class="badge bg-warning text-dark me-2">DUE TODAY</span>
+                                            {% elif notification.notification_type == 'deadline_tomorrow' %}
+                                                <i class="fas fa-calendar-alt text-info me-2"></i>
+                                                <span class="badge bg-info me-2">DUE TOMORROW</span>
+                                            {% elif notification.notification_type == 'deadline_upcoming' %}
+                                                <i class="fas fa-calendar text-secondary me-2"></i>
+                                                <span class="badge bg-secondary me-2">UPCOMING</span>
+                                            {% endif %}
+                                            
+                                            {% if not notification.is_read %}
+                                                <span class="badge bg-primary">NEW</span>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <h5 class="card-title mb-2">{{ notification.title }}</h5>
+                                        <p class="card-text text-muted">{{ notification.message }}</p>
+                                        
+                                        {% if notification.related_project %}
+                                        <div class="mt-2">
+                                            <small class="text-muted">
+                                                <i class="fas fa-project-diagram"></i>
+                                                Project: 
+                                                <a href="{% url 'project_detail' notification.related_project.id %}" 
+                                                   class="text-decoration-none">
+                                                    {{ notification.related_project.title }}
+                                                </a>
+                                            </small>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="text-end ms-3">
+                                        <small class="text-muted d-block">
+                                            {{ notification.created_at|timesince }} ago
+                                        </small>
+                                        
+                                        {% if not notification.is_read %}
+                                        <form method="post" 
+                                              action="{% url 'notifications:mark_read' notification.id %}" 
+                                              class="mt-2">
+                                            {% csrf_token %}
+                                            <button type="submit" 
+                                                    class="btn btn-sm btn-outline-success"
+                                                    title="Mark as read">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if page_obj.has_other_pages %}
+                <nav aria-label="Notifications pagination" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1&status={{ filter_status }}">First</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&status={{ filter_status }}">Previous</a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">
+                                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                            </span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}&status={{ filter_status }}">Next</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}&status={{ filter_status }}">Last</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">No notifications found</h4>
+                    <p class="text-muted">
+                        {% if filter_status == 'unread' %}
+                            You have no unread notifications.
+                        {% elif filter_status == 'read' %}
+                            You have no read notifications.
+                        {% else %}
+                            You don't have any notifications yet.
+                        {% endif %}
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.notification-card {
+    transition: all 0.3s ease;
+}
+
+.notification-card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.notification-card.border-primary {
+    border-left: 4px solid var(--bs-primary) !important;
+}
+</style>
+{% endblock %}

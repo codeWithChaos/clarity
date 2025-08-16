@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Clarity{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item active">Dashboard</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Welcome Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Welcome back, {{ user.get_full_name|default:user.username }}!</h1>
+            <p class="text-muted mb-0">Here's what's happening with your projects today.</p>
+        </div>
+        <a href="{% url 'projects:create' %}" class="btn btn-primary">
+            <svg width="16" height="16" class="me-2" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+            </svg>
+            New Project
+        </a>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary bg-gradient rounded-3 p-3 me-3">
+                            <svg width="24" height="24" fill="white" viewBox="0 0 16 16">
+                                <path d="M2.5 3A1.5 1.5 0 0 0 1 4.5v.793c.026.009.051.02.076.032L7.674 8.51c.206.1.446.1.652 0l6.598-3.185A.755.755 0 0 1 15 5.293V4.5A1.5 1.5 0 0 0 13.5 3h-11Z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="h4 mb-0">{{ total_projects }}</div>
+                            <small class="text-muted">Active Projects</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-success bg-gradient rounded-3 p-3 me-3">
+                            <svg width="24" height="24" fill="white" viewBox="0 0 16 16">
+                                <path d="M10.97 4.97a.235.235 0 0 0-.02.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="h4 mb-0">{{ recent_tasks|length }}</div>
+                            <small class="text-muted">Recent Tasks</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-warning bg-gradient rounded-3 p-3 me-3">
+                            <svg width="24" height="24" fill="white" viewBox="0 0 16 16">
+                                <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="h4 mb-0">{{ overdue_tasks }}</div>
+                            <small class="text-muted">Overdue Tasks</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-info bg-gradient rounded-3 p-3 me-3">
+                            <svg width="24" height="24" fill="white" viewBox="0 0 16 16">
+                                <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM8 1.918l-.797.161A4.002 4.002 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4.002 4.002 0 0 0-3.203-3.92L8 1.917z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="h4 mb-0">{{ pending_invitations }}</div>
+                            <small class="text-muted">Pending Invites</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Recent Projects -->
+        <div class="col-lg-8 mb-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Recent Projects</h5>
+                    <a href="{% url 'projects:list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if projects %}
+                        <div class="row">
+                            {% for project in projects %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card border-0 bg-light">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="rounded-circle me-2" style="width: 12px; height: 12px; background-color: {{ project.color }};"></div>
+                                                    <h6 class="mb-0">
+                                                        <a href="{% url 'projects:detail' project.id %}" class="text-decoration-none">
+                                                            {{ project.name|truncatechars:25 }}
+                                                        </a>
+                                                    </h6>
+                                                </div>
+                                                <span class="badge bg-{{ project.status|lower }} bg-opacity-10 text-{{ project.status|lower }}">
+                                                    {{ project.get_status_display }}
+                                                </span>
+                                            </div>
+                                            
+                                            {% if project.description %}
+                                                <p class="text-muted small mb-2">{{ project.description|truncatechars:60 }}</p>
+                                            {% endif %}
+                                            
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <small class="text-muted">
+                                                    {{ project.task_count }} task{{ project.task_count|pluralize }}
+                                                </small>
+                                                <small class="text-muted">
+                                                    Updated {{ project.updated_at|timesince }} ago
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <svg width="64" height="64" class="text-muted mb-3" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M2.5 3A1.5 1.5 0 0 0 1 4.5v.793c.026.009.051.02.076.032L7.674 8.51c.206.1.446.1.652 0l6.598-3.185A.755.755 0 0 1 15 5.293V4.5A1.5 1.5 0 0 0 13.5 3h-11Z"/>
+                            </svg>
+                            <h6 class="text-muted">No projects yet</h6>
+                            <p class="text-muted mb-3">Create your first project to get started with Clarity.</p>
+                            <a href="{% url 'projects:create' %}" class="btn btn-primary">Create Project</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Tasks -->
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Recent Tasks</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_tasks %}
+                        {% for task in recent_tasks %}
+                            <div class="d-flex align-items-start mb-3 {% if not forloop.last %}border-bottom pb-3{% endif %}">
+                                <div class="rounded-circle me-3 mt-1" style="width: 8px; height: 8px; background-color: {{ task.get_priority_color }};"></div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">
+                                        <a href="{% url 'kanban:task_detail' task.id %}" class="text-decoration-none">
+                                            {{ task.title|truncatechars:30 }}
+                                        </a>
+                                    </h6>
+                                    <small class="text-muted d-block">{{ task.column.board.project.name }}</small>
+                                    <small class="text-muted">Updated {{ task.updated_at|timesince }} ago</small>
+                                    {% if task.is_overdue %}
+                                        <span class="badge bg-danger ms-2">Overdue</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <svg width="48" height="48" class="text-muted mb-3" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M10.97 4.97a.235.235 0 0 0-.02.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05z"/>
+                            </svg>
+                            <p class="text-muted mb-0">No recent tasks</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
